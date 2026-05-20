@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="C:/Users/Lenovo/new_database_1.db" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="4045"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="train" custom_title="0" dock_id="1" table="4,5:maintrain"/><dock_state state="000000ff00000000fd000000010000000200000463000002b6fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000000004630000013900ffffff000004630000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings><table schema="main" name="train" show_row_id="0" encoding="" plot_x_axis="" unlock_view_pk="_rowid_" freeze_columns="0"><sort/><column_widths><column index="1" value="40"/><column index="2" value="54"/><column index="3" value="54"/><column index="4" value="140"/><column index="5" value="29"/><column index="6" value="124"/><column index="7" value="70"/><column index="8" value="91"/><column index="9" value="116"/><column index="10" value="200"/><column index="11" value="135"/><column index="12" value="82"/><column index="13" value="91"/><column index="14" value="97"/><column index="15" value="80"/><column index="16" value="133"/><column index="17" value="103"/><column index="18" value="102"/><column index="19" value="108"/><column index="20" value="94"/><column index="21" value="92"/><column index="22" value="71"/><column index="23" value="160"/><column index="24" value="140"/><column index="25" value="187"/></column_widths><filter_values/><conditional_formats/><row_id_formats/><display_formats/><hidden_columns/><plot_y_axes/><global_filter/></table></browse_table_settings></tab_browse><tab_sql><sql name="SQL 1*">select * from train
+
+1)select class,avg(&quot;Inflight wifi service&quot;) as avg_vifi,avg(&quot;Food and drink&quot;) as avg_food_and_drink,avg(&quot;Seat comfort&quot;) as avg_seat_comfort,avg(&quot;Inflight entertainment&quot;) as avg_inflight from train
+group by Class
+order by avg_vifi desc
+
+
+2)select case when &quot;Departure Delay in Minutes&quot;=0 then '0 deq'
+  when &quot;Departure Delay in Minutes&quot; BETWEEN 1 and 30  then '1-30 deq'
+  when &quot;Departure Delay in Minutes&quot; between 31 and 60  then '31-60 deq'
+  when &quot;Departure Delay in Minutes&quot;&gt;60 then '60+ deq'
+  end as &quot;Delay_grouping&quot;,
+  count(case when &quot;satisfaction&quot;='satisfied' then 1 end) *100.0/count(*) as satisfied_percent
+  from train
+  group by Delay_grouping
+  
+-- 3)Yaşı 10-luq intervallarla böl (18–27, 28–37, 38–47, 48–57, 58+). Hər qrup üçün satisfied sayı, dissatisfied sayı və satisfied faizini göstər.
+select case when age between 18 and 27 then '18-27'
+when age between 28 and 37 then '28-37'
+when age between 38 and 47 then '38-47'
+when age between 48 and 57 then '48-57'
+when age&gt;58 then '58+'
+end as &quot;age_grouping&quot;,
+count(case when satisfaction='satisfied' then 1 end)as satisfied_count,
+count(*)-count(case when satisfaction='satisfied' then 1 end) as dissatisfied_count,
+count(case when satisfaction='satisfied' then 1 end)*100.0/count(*) as satisfied_percent
+from train
+group by age_grouping
+
+-- 4)Loyal Customer və Disloyal Customer üçün 6 əsas xidmət sütununun ortalamasını hesabla və yan-yana göstər.
+
+select &quot;Customer Type&quot;,avg(&quot;Inflight wifi service&quot;) as wifi_avg,avg(&quot;On-board service&quot;) as avg_on_board,avg(&quot;Leg room service&quot;) as avg_leg_room,avg(&quot;Checkin service&quot;) as avg_checkin,
+avg(&quot;Inflight service&quot;) as avg_Inflight ,avg(&quot;Cleanliness&quot;) as avg_cleanliness from train
+group by  &quot;Customer Type&quot;
+
+
+-- 5)Gender (Male/Female) və Type_of_Travel (Business/Personal) kombinasiyası üzrə satisfied faizini hesabla. 4 sətir çıxmalıdır.
+
+select Gender,&quot;Type of Travel&quot;,count(case when satisfaction='satisfied' then 1 end)*100.0/count(*) as satisfied_percent from train
+group by Gender,&quot;Type of Travel&quot;
+
+-- 6)Flight_Distance-i 3 qrupa böl: Qısa (&lt;500 km), Orta (500–1500 km), Uzun (&gt;1500 km). Hər qrup üçün satisfied faizini və ortalama gecikməni göstər.
+
+select case when &quot;Flight Distance&quot;&lt;500  then 'qısa'
+       when &quot;Flight Distance&quot; between 500 and 1500 then 'orta'  
+       when &quot;Flight Distance&quot;&gt;1500  then 'uzun'
+	   end as &quot;distances&quot;,count(case when satisfaction='satisfied' then 1 end)*100.0/count(*) as satisfied_percent,
+	   avg(&quot;Arrival Delay in Minutes&quot;) as avg_delay from train
+	   group by distances
+	   
+  
+-- 7)Online_boarding xalını qruplara böl: 1–2 (Aşağı), 3 (Orta), 4–5 (Yüksək). Hər qrup üçün satisfied faizini tap.
+select case when &quot;Online boarding&quot; between 1 and 2 then 'Aşağı' 
+          when &quot;Online boarding&quot;=3 then 'Orta' 
+		  when &quot;Online boarding&quot; between 4 and 5 then 'Yüksək' 
+		  end as &quot;online_boarding_grouping&quot;,count(case when satisfaction='satisfied' then 1 end)*100.0/count(*) as satisfied_percent from train
+		  group by online_boarding_grouping
+
+-- 8)Gate_location və Departure_Arrival_time_convenient sütunlarının hər (xal, xal) kombinasiyası üçün neçə sətr olduğunu göstər. Ən çox olan TOP 10 kombinasiyanı çıxar.
+select &quot;Gate location&quot;,&quot;Departure/Arrival time convenient&quot;,count(*) as count_total from train
+group by  &quot;Gate location&quot;,&quot;Departure/Arrival time convenient&quot;
+order by count_total DESC
+limit 10 
+
+-- 9)
+-- Hər Class üçün ortalama Flight_Distance-i Window Function ilə hesabla. Sinifinin ortalamasından 50%+ yüksək məsafə uçanları &quot;Frequent Flyer&quot; say. 
+-- Bu qrupda satisfied faizini Class üzrə göstər.
+
+with first as(select Class,avg(&quot;Flight Distance&quot;) over(PARTITION by Class) as avg_per_class,
+count(case when satisfaction='satisfied' then 1 end)*100.0/count(*) as satisfied_percent from train
+group by Class)
+ ,second as(select Class,case when &quot;Flight Distance&quot;&gt;1.5*avg_per_class then 'Frequent flyer'  else 'other' end as &quot;class_grouping&quot;,satisfied_percent from first)
+ select * from second
+
+-- 10)
+-- Hər xidmət sütunu üçün: xalı 4–5 olanlarda satisfied faizi ilə xalı 1–2 olanlarda satisfied faizini hesabla. Fərq (impact_diff) ən böyük olan xidməti tap.
+WITH ratings AS (
+    SELECT 
+        &quot;Inflight wifi service&quot; AS service_name,
+        
+        COUNT(CASE 
+                WHEN &quot;Inflight wifi service&quot; IN (4,5) 
+                     AND satisfaction = 'satisfied' 
+                THEN 1 
+             END) * 100.0
+        /
+        COUNT(CASE 
+                WHEN &quot;Inflight wifi service&quot; IN (4,5) 
+                THEN 1 
+             END) AS high_rating_satisfied,
+
+        COUNT(CASE 
+                WHEN &quot;Inflight wifi service&quot; IN (1,2) 
+                     AND satisfaction = 'satisfied' 
+                THEN 1 
+             END) * 100.0
+        /
+        COUNT(CASE 
+                WHEN &quot;Inflight wifi service&quot; IN (1,2) 
+                THEN 1 
+             END) AS low_rating_satisfied
+
+    FROM train
+
+    UNION ALL
+
+    SELECT 
+        &quot;Seat comfort&quot;,
+
+        COUNT(CASE 
+                WHEN &quot;Seat comfort&quot; IN (4,5) 
+                     AND satisfaction = 'satisfied' 
+                THEN 1 
+             END) * 100.0
+        /
+        COUNT(CASE 
+                WHEN &quot;Seat comfort&quot; IN (4,5) 
+                THEN 1 
+             END),
+
+        COUNT(CASE 
+                WHEN &quot;Seat comfort&quot; IN (1,2) 
+                     AND satisfaction = 'satisfied' 
+                THEN 1 
+             END) * 100.0
+        /
+        COUNT(CASE 
+                WHEN &quot;Seat comfort&quot; IN (1,2) 
+                THEN 1 
+             END)
+
+    FROM train
+
+    UNION ALL
+
+    SELECT 
+        &quot;Food and drink&quot;,
+
+        COUNT(CASE 
+                WHEN &quot;Food and drink&quot; IN (4,5) 
+                     AND satisfaction = 'satisfied' 
+                THEN 1 
+             END) * 100.0
+        /
+        COUNT(CASE 
+                WHEN &quot;Food and drink&quot; IN (4,5) 
+                THEN 1 
+             END),
+
+        COUNT(CASE 
+                WHEN &quot;Food and drink&quot; IN (1,2) 
+                     AND satisfaction = 'satisfied' 
+                THEN 1 
+             END) * 100.0
+        /
+        COUNT(CASE 
+                WHEN &quot;Food and drink&quot; IN (1,2) 
+                THEN 1 
+             END)
+
+    FROM train
+)
+
+SELECT *,
+       high_rating_satisfied - low_rating_satisfied AS impact_diff
+FROM ratings
+ORDER BY impact_diff DESC;
+
+-- 11)Həm Departure Delay &gt; 30 dəq, həm də ortalama xidmət xalı (10 sütunun ortalaması) 3-dən aşağı olan sərnişinlərdə məmnuniyyətsizlik faizini ümumi ilə UNION ALL ilə müqayisə et.
+WITH passenger_scores AS (
+    SELECT *,
+    
+    (
+        &quot;Inflight wifi service&quot; +
+        &quot;Departure/Arrival time convenient&quot; +
+        &quot;Ease of Online booking&quot; +
+        &quot;Gate location&quot; +
+        &quot;Food and drink&quot; +
+        &quot;Online boarding&quot; +
+        &quot;Seat comfort&quot; +
+        &quot;Inflight entertainment&quot; +
+        &quot;On-board service&quot; +
+        &quot;Leg room service&quot;
+        
+    ) / 10.0 AS avg_service_score
+
+    FROM train
+)
+
+SELECT 
+    'Overall Passengers' AS group_name,
+
+    COUNT(CASE 
+            WHEN satisfaction = 'neutral or dissatisfied'
+            THEN 1
+         END) * 100.0
+    /
+    COUNT(*) AS dissatisfaction_percent
+
+FROM passenger_scores
+
+UNION ALL
+
+SELECT 
+    'Delay &gt;30 &amp; Avg Score &lt;3' AS group_name,
+
+    COUNT(CASE 
+            WHEN satisfaction = 'neutral or dissatisfied'
+            THEN 1
+         END) * 100.0
+    /
+    COUNT(*) AS dissatisfaction_percent
+
+FROM passenger_scores
+WHERE &quot;Departure Delay in Minutes&quot; &gt; 30
+  AND avg_service_score &lt; 3;
+  
+--  12)
+WITH avg_scores AS (
+
+    SELECT 
+        id,
+        class,
+
+        (
+            &quot;Inflight wifi service&quot; +
+            &quot;Departure/Arrival time convenient&quot; +
+            &quot;Ease of Online booking&quot; +
+            &quot;Gate location&quot; +
+            &quot;Food and drink&quot; +
+            &quot;Online boarding&quot; +
+            &quot;Seat comfort&quot; +
+            &quot;Inflight entertainment&quot; +
+            &quot;On-board service&quot; +
+            &quot;Leg room service&quot;
+        ) / 10.0 AS avg_service_score
+
+    FROM train
+),
+
+ranked_passengers AS (
+
+    SELECT *,
+    
+           RANK() OVER(
+               PARTITION BY class
+               ORDER BY avg_service_score DESC
+           ) AS rn
+
+    FROM avg_scores
+)
+
+SELECT *
+FROM ranked_passengers
+ORDER BY rn, avg_service_score DESC
+LIMIT 20;
+
+-- 13)
+WITH delays AS (
+
+    SELECT 
+        id,
+        satisfaction,
+        &quot;Departure Delay in Minutes&quot;,
+
+        LAG(&quot;Departure Delay in Minutes&quot;)
+        OVER(ORDER BY id) AS prev_delay
+
+    FROM train
+),
+
+diffs AS (
+
+    SELECT *,
+    
+           &quot;Departure Delay in Minutes&quot; - prev_delay
+           AS delay_diff
+
+    FROM delays
+),
+
+groups_data AS (
+
+    SELECT *,
+    
+    CASE
+        WHEN delay_diff &gt; 20 THEN '&gt;20 min'
+        WHEN delay_diff BETWEEN 1 AND 20 THEN '1-20 min'
+        ELSE '&lt;=0 min'
+    END AS delay_group
+
+    FROM diffs
+)
+
+SELECT 
+    delay_group,
+
+    COUNT(CASE
+            WHEN satisfaction = 'satisfied'
+            THEN 1
+         END) * 100.0
+    /
+    COUNT(*) AS satisfied_percent
+
+FROM groups_data
+GROUP BY delay_group
+ORDER BY satisfied_percent DESC;</sql><current_tab id="0"/></tab_sql></sqlb_project>
